@@ -7,9 +7,9 @@
 #   sh install.sh --list           only list the entries and their ids
 #   sh install.sh --link           also put a `magpie` command on PATH (~/.local/bin/magpie)
 #
-# macOS works today. Levin Harness also ships a Windows build (install.ps1);
-# no Linux build appears in the releases checked on 2026-11-12, so the Linux
-# paths below are preparation for one.
+# macOS and Linux use this script; Windows uses install.ps1. All three Levin
+# builds exist (arm64 dmg/zip, x64 exe, amd64 deb/rpm/AppImage), and the Linux
+# path is tested on Debian 13 with magpie-cli-linux-amd64.
 #
 # Why a script at all: magpie runs agent plugins in moejs, with no fs and no
 # process.env, so a plugin cannot look at Levin's config to find out which entry
@@ -23,6 +23,8 @@ set -eu
 
 SPEC=${SPEC:-github:YaoYinYing/levin-harness-connector}
 NAME=levin-harness-connector
+# magpie CLI takes the agent id for model commands, the package name for plugin commands
+AGENT=levin-harness
 PIN_FLAGS=""
 LINK=no
 for arg in "$@"; do
@@ -136,4 +138,4 @@ esac
 say ""
 say "Done. In magpie → Agents → the Levin Harness row, pick a model."
 say "Levin Harness reads its model when a chat starts: send the next message or open a new chat."
-say "Undo: pick Levin Harness's previous model in that row, or '$MAGPIE' $NAME default."
+say "Undo: pick Levin Harness's previous model in that row, or '$MAGPIE' $AGENT default."

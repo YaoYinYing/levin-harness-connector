@@ -31,7 +31,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$name = 'levin-harness-connector'
+$name = 'levin-harness-connector'   # the package: plugin add/off/on
+$agent = 'levin-harness'             # the agent id: model selection
 
 function Say([string]$m) { Write-Host $m }
 function Die([string]$m) { Write-Error "install.ps1: $m"; exit 1 }
@@ -121,4 +122,4 @@ if ($List) { exit 0 }
 Say ""
 Say "Done. In magpie -> Agents -> the Levin row, pick a model."
 Say "Levin reads its model when a chat starts: send the next message or open a new chat."
-Say "Undo: pick Levin's previous model in that row, or `"$magpieExe`" $name default."
+Say "Undo: pick Levin's previous model in that row, or `"$magpieExe`" $agent default."
