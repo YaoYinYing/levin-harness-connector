@@ -1,6 +1,6 @@
 {
   "name": "levin-harness-connector",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "magpie agent plugin: Levin Harness as its own row in magpie's Agents page, with its own name, icon and usage attribution",
   "type": "module",
   "main": "./tools/auto-pin.mjs",
