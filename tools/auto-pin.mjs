@@ -18,7 +18,7 @@
 // Levin keeps its config in memory, so the entry is safest to add with Levin
 // closed. If Levin is open, this still works — but Levin may write its own copy
 // back on the next change, and the row then needs another restart.
-import { readFileSync, writeFileSync, copyFileSync } from "node:fs";
+import { readFileSync, writeFileSync, copyFileSync, utimesSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -186,10 +186,22 @@ function pin() {
     .replace(/^export const ENTRY_ID = .*;$/m, `export const ENTRY_ID = ${JSON.stringify(id)};`);
   try {
     writeFileSync(slotPath, out);
-    say(`pinned ${id} of ${portable(file, home)} — reload the plugin (off, then on) if no Levin row shows`);
+    // magpie decides whether to recompile this agent's module by the agent
+    // module's own mtime and size (internal/agentplug stamp), not slot.js's. So
+    // touch agent.js: the next time magpie lists agents (about once a second
+    // while the page is open) it recompiles and sees the pin.
+    touch(join(here, "..", "agent.js"));
+    say(`pinned ${id} of ${portable(file, home)} — magpie picks it up on its next agent refresh`);
   } catch (err) {
     say(`cannot write ${slotPath}: ${err.message} — run install.sh (or install.ps1)`);
   }
+}
+
+function touch(file) {
+  try {
+    const now = new Date();
+    utimesSync(file, now, now);
+  } catch {}
 }
 
 function plays(entry, name) {

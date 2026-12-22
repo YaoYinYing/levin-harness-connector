@@ -28,7 +28,7 @@ magpie 自己的规则是：带 `Authorization: Bearer magpie-levin-harness` 的
 而 moejs 里的 agent 模块没有），所以 magpie 加载它时会读取 Lévin 的 `config.json`，
 若还没有条目指向 magpie 的网关，就追加一条——形状和 `install.sh --create` 写的一致，
 旁边留一份 `config.json.bak-<时间戳>`——再把该条目的 id pin 进 `slot.js`。
-若没有出现 Lévin 那一行，把插件关掉再打开一次。再退出并重新打开 Lévin，让它重新读配置。
+magpie 在 agent 模块文件变化时会重新读它，所以那一行通常一秒左右自己出现；没出现再把插件关掉再打开。再退出并重新打开 Lévin，让它重新读配置。
 
 脚本仍然保留，在插件无从下手时仍是最合适的选择（Lévin 的配置放在非常规位置、
 magpie 的插件宿主写不了文件，或者你想自己挑 magpie 用哪个条目）。

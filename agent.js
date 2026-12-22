@@ -15,45 +15,68 @@
 import { ENTRY_ID, CONFIG, NAME } from "./slot.js";
 import { ICON } from "./icon-data.js";
 
-if (!ENTRY_ID || !CONFIG) {
-  throw new Error(
-    "Levin Harness: not pinned yet — run install.ps1 (Windows) or install.sh (macOS, Linux), " +
-      "or `node tools/pin-slot.mjs --create` in this plugin's folder once (Levin Harness closed). " +
-      "It writes which of Levin's model entries magpie may use into slot.js. " +
-      "Nothing is written until then.",
-  );
-}
+// Pinned or not, this module has to load: magpie compiles it before the Bun
+// module that pins it (tools/auto-pin.mjs) has written slot.js, and a module
+// that throws leaves the plugin marked as failed in the UI. So while slot is
+// still null it exports an inert agent — a path of our own, not Levin Harness's
+// config — and a connect() that refuses to write. Nothing reaches Levin Harness's
+// config until slot.js is pinned.
+const pinned = Boolean(ENTRY_ID && CONFIG);
 
 // Levin Harness keeps its models in an array and magpie writes gjson key paths,
 // so every key below names the entry by its own id: an id Levin Harness keeps
 // stable when models are reordered, and pinned only after tools/pin-slot.mjs has
 // seen it in config.json.
-const at = (key) => `llmConfigs.#(id=="${ENTRY_ID}").${key}`;
+const at = (key) => `llmConfigs.#(id=="${ENTRY_ID ?? "unpinned"}").${key}`;
 
-export const agent = {
-  id: "levin-harness",
-  name: "Levin Harness",
-  config: CONFIG,
-  model: at("model"),
-  icon: ICON,
-  // Levin Harness's own User-Agent, for a call that skips the key magpie wrote
-  ua: ["levin", "levin-harness"],
-  // the folder Levin is installed in, worked out from the config path the pin
-  // tool wrote: magpie uses dir only to tell whether the app is installed
-  dir: dirOf(CONFIG),
-  // where magpie's Library puts the skills it hands this agent. Levin keeps its
-  // skills beside config.json, so this follows the pinned config path on every
-  // platform without a second pin. Without library no skills reach Levin at all
-  // — not the Library's, and not the magpie-skills router that lists them.
-  library: { skills: `${dirOf(CONFIG)}/skills` },
-  notice:
-    "Levin Harness reads the model when a chat starts: send the next message, or open a new chat.",
-};
+// Where the inert agent points while unpinned: ours, not Levin's, so a write can
+// never touch the real config.
+const UNPINNED_CONFIG = "~/.config/magpie/levin-harness-connector/unpinned.json";
+
+export const agent = pinned
+  ? {
+      id: "levin-harness",
+      name: "Levin Harness",
+      config: CONFIG,
+      model: at("model"),
+      icon: ICON,
+      // Levin Harness's own User-Agent, for a call that skips the key magpie wrote
+      ua: ["levin", "levin-harness"],
+      // the folder Levin is installed in, worked out from the config path the pin
+      // tool wrote: magpie uses dir only to tell whether the app is installed
+      dir: dirOf(CONFIG),
+      // where magpie's Library puts the skills it hands this agent. Levin keeps its
+      // skills beside config.json, so this follows the pinned config path on every
+      // platform without a second pin. Without library no skills reach Levin at all
+      // — not the Library's, and not the magpie-skills router that lists them.
+      library: { skills: `${dirOf(CONFIG)}/skills` },
+      notice:
+        "Levin Harness reads the model when a chat starts: send the next message, or open a new chat.",
+    }
+  : {
+      id: "levin-harness",
+      name: "Levin Harness",
+      config: UNPINNED_CONFIG,
+      model: at("model"),
+      icon: ICON,
+      ua: ["levin", "levin-harness"],
+      notice:
+        "Still pinning: tools/auto-pin.mjs writes the pin into slot.js while magpie loads this plugin. " +
+        "Reload it (Plugins → this plugin off, then on) and pick the model again.",
+    };
 
 // connect is called with the model magpie picked, or without one. What it
 // returns is written beside the model key; magpie keeps what each key held
 // before and puts everything back when it disconnects.
 export function connect({ gateway, model }) {
+  if (!pinned) {
+    // magpie writes nothing when connect throws, which is the point: an unpinned
+    // gjson path would turn llmConfigs into an object and take every model with it.
+    throw new Error(
+      "Levin Harness: still pinning — tools/auto-pin.mjs writes the pin into slot.js while magpie loads " +
+        "this plugin. Reload the plugin (off, then on) and pick the model again. Nothing was written.",
+    );
+  }
   const out = {
     [at("name")]: NAME,
     [at("api")]: "openai-responses",
