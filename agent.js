@@ -41,6 +41,11 @@ export const agent = {
   // the folder Levin is installed in, worked out from the config path the pin
   // tool wrote: magpie uses dir only to tell whether the app is installed
   dir: dirOf(CONFIG),
+  // where magpie's Library puts the skills it hands this agent. Levin keeps its
+  // skills beside config.json, so this follows the pinned config path on every
+  // platform without a second pin. Without library no skills reach Levin at all
+  // — not the Library's, and not the magpie-skills router that lists them.
+  library: { skills: `${dirOf(CONFIG)}/skills` },
   notice:
     "Levin Harness reads the model when a chat starts: send the next message, or open a new chat.",
 };
