@@ -29,6 +29,7 @@ import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { appendToArray } from "./lib/append.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const slotPath = join(here, "..", "slot.js");
@@ -165,7 +166,7 @@ if (chosen < 0) {
     isDefault: false,
     apiKey: "",
   };
-  const out = appendToArray(raw, "llmConfigs", entry);
+  const out = appendToArray(raw, "llmConfigs", entry, fail);
   JSON.parse(out); // never write a file Levin Harness cannot read back
   if (flag("--dry-run")) {
     console.log(`would add "${NAME}" (id ${entry.id}) at llmConfigs[${models.length}] in ${CONFIG}`);
@@ -240,58 +241,6 @@ function backup(path) {
   const to = `${path}.bak-${stamp}`;
   copyFileSync(path, to);
   console.log(`the file before this change is at ${to}`);
-}
-
-// appendToArray puts item last in the array at key, touching nothing else: the
-// array's closing bracket is found by scanning the text, so comments, key order
-// and formatting elsewhere stay exactly as they were.
-function appendToArray(text, key, item) {
-  const at = text.indexOf(`"${key}"`);
-  if (at < 0) fail(`${CONFIG}: no "${key}" key`);
-  const open = text.indexOf("[", at);
-  if (open < 0) fail(`${CONFIG}: ${key} is not an array`);
-  const close = matchBracket(text, open);
-  if (close < 0) fail(`${CONFIG}: ${key} array is not closed`);
-
-  const lineStart = text.lastIndexOf("\n", open) + 1;
-  const baseIndent = /^[ \t]*/.exec(text.slice(lineStart))[0];
-  const body = text.slice(open + 1, close);
-  const memberIndent = /\n([ \t]+)\S/.exec(body)?.[1] ?? baseIndent + "  ";
-  const unit = memberIndent.slice(baseIndent.length) || "  ";
-  const member = JSON.stringify(item, null, unit)
-    .split("\n")
-    .map((line, i) => (i === 0 ? line : memberIndent + line))
-    .join("\n");
-
-  const empty = body.trim().length === 0;
-  // cut at the last character worth keeping, then rebuild the closing bracket's
-  // own line, so the comma the new member needs never lands on a line alone
-  const before = text.slice(0, close).replace(/\s+$/, "");
-  const comma = empty || before.endsWith(",") ? "" : ",";
-  const lead = empty ? "" : "\n";
-  return `${before}${comma}${lead}${memberIndent}${member}\n${baseIndent}${text.slice(close)}`;
-}
-
-// matchBracket is the index of the bracket closing the one at open, skipping
-// brackets inside strings.
-function matchBracket(text, open) {
-  let depth = 0;
-  let inStr = false;
-  for (let i = open; i < text.length; i++) {
-    const c = text[i];
-    if (inStr) {
-      if (c === "\\") i++;
-      else if (c === '"') inStr = false;
-      continue;
-    }
-    if (c === '"') inStr = true;
-    else if (c === "[" || c === "{") depth++;
-    else if (c === "]" || c === "}") {
-      depth--;
-      if (depth === 0) return i;
-    }
-  }
-  return -1;
 }
 
 function inGitWorkTree() {

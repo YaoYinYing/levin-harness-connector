@@ -20,11 +20,18 @@ magpie 自己的规则是：带 `Authorization: Bearer magpie-levin-harness` 的
 
 ## 安装
 
-**不要用 magpie 自带的插件浏览器安装本插件。** magpie 的
-*Plugins -> 添加插件* 只把包装下来就结束了：`slot.js` 被 pin 之前 agent 模块会拒绝加载，
-而 magpie 没有办法去执行这个 pin。结果是插件显示为「已安装」，`magpie plugin` 里报错
-（“didn't load: not pinned yet”），而 Agents 页根本没有 Lévin 这一行。下面这些安装脚本
-做的就是这一步。每个平台一个脚本，因为这一步需要文件系统，而 magpie 的插件运行时没有。
+**用 magpie 自带的插件浏览器安装就能用** —— magpie → Plugins → 发现 →「非官方插件 · GitHub」
+（本仓库带 `magpie-plugin` topic），或者
+`magpie plugin add github:YaoYinYing/levin-harness-connector`。
+
+以前必须靠脚本完成的事，现在插件自己做了。包的 `main` 是一个 Bun 模块（有 `fs`，
+而 moejs 里的 agent 模块没有），所以 magpie 加载它时会读取 Lévin 的 `config.json`，
+若还没有条目指向 magpie 的网关，就追加一条——形状和 `install.sh --create` 写的一致，
+旁边留一份 `config.json.bak-<时间戳>`——再把该条目的 id pin 进 `slot.js`。
+若没有出现 Lévin 那一行，把插件关掉再打开一次。再退出并重新打开 Lévin，让它重新读配置。
+
+脚本仍然保留，在插件无从下手时仍是最合适的选择（Lévin 的配置放在非常规位置、
+magpie 的插件宿主写不了文件，或者你想自己挑 magpie 用哪个条目）。
 
 Lévin 有 macOS、Windows 和 Linux 版本。每个安装脚本都会把插件加进 magpie，找到 magpie
 装下的那份副本，pin 好「magpie 可以写 Lévin 的哪一个模型条目」，然后重新加载插件。
@@ -148,8 +155,7 @@ Windows 上用完整的
 
 ### 手动安装
 
-只在调试安装过程时用。在 magpie 界面里加插件是不够的（见上文），所以下面这几步就是
-安装脚本真正做的事：
+只在调试安装过程时用——插件被 magpie 加载时会自己 pin：
 
 ```sh
 magpie plugin add github:YaoYinYing/levin-harness-connector
